@@ -1,0 +1,43 @@
+# University of Operating Systems - Fee Structure & Policies
+## Academic Year 2025-2026
+
+## 1. Semester Fees
+
+### Undergraduate Program: B.Tech (All Branches)
+- **Tuition Fee**: INR 95,000 per semester
+- **Development Fee**: INR 10,000 per semester
+- **Student Activity & Sports Fee**: INR 5,000 per semester
+- **Examination Fee**: INR 2,500 per semester
+- **Total per Semester**: **INR 112,500**
+
+### Postgraduate Program: M.Tech / MCA
+- **Tuition Fee**: INR 75,000 per semester
+- **Development Fee**: INR 8,000 per semester
+- **Student Activity & Sports Fee**: INR 4,000 per semester
+- **Examination Fee**: INR 2,500 per semester
+- **Total per Semester**: **INR 89,500**
+
+---
+
+## 2. Payment Terms & Late Fines
+- Fees must be paid in full during registration at the beginning of each semester.
+- **Due Date (Spring 2026)**: January 8, 2026
+- **Late Payment Penalty**:
+  - Payment between Jan 9 - Jan 15: Fine of INR 100 per day.
+  - Payment between Jan 16 - Jan 22: Fine of INR 500 per day.
+  - After January 22: Admission will be provisionally suspended. Re-admission requires a fee of INR 5,000 plus accumulated daily fines.
+
+---
+
+## 3. Hostel & Mess Fee (Per Semester)
+- **Hostel Rent (Double Occupancy AC)**: INR 45,000
+- **Hostel Rent (Double Occupancy Non-AC)**: INR 30,000
+- **Mess Charge (Veg / Non-Veg)**: INR 22,000 (fixed rate)
+- **Security Deposit (Refundable)**: INR 10,000 (one-time during admission)
+
+---
+
+## 4. Refund Policy
+- **Withdrawal before commencement of classes**: 100% tuition refund (minus INR 1,000 processing fee).
+- **Withdrawal within 15 days of classes starting**: 80% tuition refund.
+- **Withdrawal after 30 days of classes starting**: No refund.

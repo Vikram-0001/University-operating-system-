@@ -1,0 +1,25 @@
+# Environment files
+.env
+
+# Python temporary files and virtual environments
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Local DB & Data Stores
+db/chromadb/
+db/bm25_index.pkl
+db/file_hashes.json
+db/users.json
+db/temp/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

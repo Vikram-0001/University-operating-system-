@@ -1,0 +1,36 @@
+# CLUB EVENT: HackUOS 2026 - Annual 36-Hour Hackathon
+
+Date: 2026-03-15
+Ref: UOS/CLUB/CODING/2026/02
+Organized By: The Coding Club (ByteCraft)
+
+Get ready for the biggest hackathon of the year! HackUOS 2026 invites all students of University of Operating Systems to build solutions for real-world problems.
+
+## Key Dates
+- **Registration Deadline**: April 15, 2026 (11:59 PM)
+- **Team Confirmation & Details**: April 18, 2026
+- **Event Start**: April 24, 2026 at 09:00 AM
+- **Event End**: April 25, 2026 at 09:00 PM
+
+## Event Details & Tracks
+- **Tracks**: Artificial Intelligence, Cyber Security, Blockchain for Good, Smart Cities, open Innovation.
+- **Venue**: Central Seminar Hall (Block C) & Coding Labs (Block A)
+- **Team Size**: 2 to 4 members per team (inter-branch and inter-year teams are allowed).
+
+## Registration Eligibility
+- All students from B.Tech, M.Tech, and MCA can participate.
+- Each team must designate a Team Leader for coordination.
+
+## Prizes & Perks
+- **First Prize**: INR 50,000 + Internship Interview Opportunity at TechCorp
+- **Second Prize**: INR 30,000 + Gadget Hamper
+- **Third Prize**: INR 15,000
+- Free meals, snacks, and coding club merchandise (T-shirts, stickers) for all participants!
+
+## Action Needed
+To register, visit [hack.uos.edu/register](https://hack.uos.edu/register) and submit your team member details and dynamic project abstract.
+
+Signed,
+Aarav Mehta
+President, ByteCraft Coding Club
+University of Operating Systems

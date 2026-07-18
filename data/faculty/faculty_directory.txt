@@ -1,0 +1,33 @@
+# Faculty Directory - Department of Computer Science & Engineering (CSE)
+
+This document contains contact details, research interests, and office timings of the CSE department faculty at the University of Operating Systems.
+
+## Faculty Members
+
+### 1. Dr. Amit Kumar Sen
+- **Designation**: Professor & Head of Department (HOD)
+- **Email**: amit.sen@uos.edu
+- **Office Location**: Block A, Room 302
+- **Office Timings**: Monday & Wednesday, 2:00 PM to 4:00 PM
+- **Research Interests**: Machine Learning, Distributed Systems, Cloud Computing
+
+### 2. Dr. Priya Ramachandran
+- **Designation**: Associate Professor
+- **Email**: priya.r@uos.edu
+- **Office Location**: Block A, Room 311
+- **Office Timings**: Tuesday & Thursday, 10:00 AM to 12:00 PM
+- **Research Interests**: Cyber Security, Cryptography, Blockchain Technology
+
+### 3. Prof. Vikram Aditya
+- **Designation**: Assistant Professor
+- **Email**: vikram.aditya@uos.edu
+- **Office Location**: Block B, Room 104
+- **Office Timings**: Friday, 1:00 PM to 3:00 PM
+- **Research Interests**: Web Technologies, Natural Language Processing, Software Engineering
+
+### 4. Dr. Neha Deshmukh
+- **Designation**: Assistant Professor
+- **Email**: neha.d@uos.edu
+- **Office Location**: Block A, Room 315
+- **Office Timings**: Wednesday, 11:00 AM to 1:00 PM
+- **Research Interests**: Computer Vision, Deep Learning, Image Processing

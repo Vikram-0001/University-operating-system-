@@ -1,0 +1,30 @@
+# PLACEMENT OFFICE: Eligibility Criteria & Guidelines for 2026 Graduating Batch
+
+Date: 2026-03-01
+Ref: UOS/PO/2026/04
+Target: B.Tech (CSE, ECE, ME, CE) & MCA Students
+
+The placement season for the graduating batch of 2026 will start on August 1, 2026. Students must satisfy the following criteria to register for any placement drive.
+
+## General Rubric & Eligibility Rules
+1. **CGPA Cutoff**: 
+   - Tier 1 Companies (Package > 15 LPA): Minimum CGPA of 8.0/10.0 and no active backlogs.
+   - Tier 2 Companies (Package 6 to 15 LPA): Minimum CGPA of 7.0/10.0 and maximum 1 active backlog allowed.
+   - Mass Recruiters (Package < 6 LPA): Minimum CGPA of 6.0/10.0 and maximum 2 active backlogs allowed.
+2. **Backlogs**: Students with active backlogs must clear them by June 30, 2026 to be eligible for Tier 1 companies.
+3. **Training & Attendance**: Minimum 85% attendance is mandatory in all placement training sessions (Aptitude, Soft Skills, Technical Coding Bootcamps).
+4. **Resumes**: Resumes must be verified by the department placement coordinator.
+
+## Required Documents
+- Valid college ID card
+- Verified resume in PDF format
+- Original marksheets (10th, 12th, and all B.Tech semesters)
+- Active passport-size photographs (2 copies)
+
+## Registration Process
+Students must register on the Campus Placement Portal (placement.uos.edu) before June 15, 2026. Late registrations will not be entertained under any circumstances.
+
+Signed,
+Prof. Rajesh Verma
+Director, Corporate Relations & Placements
+University of Operating Systems

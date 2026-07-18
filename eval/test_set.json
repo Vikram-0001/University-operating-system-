@@ -1,0 +1,146 @@
+[
+    {
+        "id": 1,
+        "query": "When do Spring 2026 B.Tech end semester exams start?",
+        "expected_keywords": ["May 15", "June 5"],
+        "category": "exams"
+    },
+    {
+        "id": 2,
+        "query": "When is the deadline to clear outstanding dues for the examinations?",
+        "expected_keywords": ["April 30"],
+        "category": "exams"
+    },
+    {
+        "id": 3,
+        "query": "Can I enter the exam hall without a physical copy of my admit card?",
+        "expected_keywords": ["no student", "admit card", "ID"],
+        "category": "exams"
+    },
+    {
+        "id": 4,
+        "query": "What are the timings for the morning session exams?",
+        "expected_keywords": ["09:30 AM", "12:30 PM"],
+        "category": "exams"
+    },
+    {
+        "id": 5,
+        "query": "What are the timings for the afternoon session exams?",
+        "expected_keywords": ["02:00 PM", "05:00 PM"],
+        "category": "exams"
+    },
+    {
+        "id": 6,
+        "query": "When can I download my admit card for the exams?",
+        "expected_keywords": ["May 5"],
+        "category": "exams"
+    },
+    {
+        "id": 7,
+        "query": "What is the tuition fee per semester for B.Tech?",
+        "expected_keywords": ["95,000"],
+        "category": "fees"
+    },
+    {
+        "id": 8,
+        "query": "What is the total fee per semester for PG programs like M.Tech or MCA?",
+        "expected_keywords": ["89,500"],
+        "category": "fees"
+    },
+    {
+        "id": 9,
+        "query": "What is the late fee payment penalty if paid between Jan 9 and Jan 15?",
+        "expected_keywords": ["100"],
+        "category": "fees"
+    },
+    {
+        "id": 10,
+        "query": "What is the penalty for fee payment after January 22?",
+        "expected_keywords": ["suspended", "5,000"],
+        "category": "fees"
+    },
+    {
+        "id": 11,
+        "query": "How much is the hostel security deposit?",
+        "expected_keywords": ["10,000", "refundable"],
+        "category": "fees"
+    },
+    {
+        "id": 12,
+        "query": "What is the refund policy if I withdraw within 15 days of classes starting?",
+        "expected_keywords": ["80%"],
+        "category": "fees"
+    },
+    {
+        "id": 13,
+        "query": "What is the CGPA cutoff for Tier 1 companies?",
+        "expected_keywords": ["8.0"],
+        "category": "placements"
+    },
+    {
+        "id": 14,
+        "query": "Can I apply for Tier 1 companies if I have 1 active backlog?",
+        "expected_keywords": ["no active", "backlogs"],
+        "category": "placements"
+    },
+    {
+        "id": 15,
+        "query": "How many backlogs are allowed for Mass Recruiters?",
+        "expected_keywords": ["2", "backlogs"],
+        "category": "placements"
+    },
+    {
+        "id": 16,
+        "query": "What is the attendance requirement for placement training?",
+        "expected_keywords": ["85%"],
+        "category": "placements"
+    },
+    {
+        "id": 17,
+        "query": "When does the placement registration close?",
+        "expected_keywords": ["June 15"],
+        "category": "placements"
+    },
+    {
+        "id": 18,
+        "query": "What is the date of HackUOS 2026?",
+        "expected_keywords": ["April 24", "April 25"],
+        "category": "events"
+    },
+    {
+        "id": 19,
+        "query": "When is the registration deadline for HackUOS 2026?",
+        "expected_keywords": ["April 15"],
+        "category": "events"
+    },
+    {
+        "id": 20,
+        "query": "What is the first prize for the coding club hackathon?",
+        "expected_keywords": ["50,000", "Internship"],
+        "category": "events"
+    },
+    {
+        "id": 21,
+        "query": "Who is the Head of Department (HOD) for CSE?",
+        "expected_keywords": ["Amit Kumar Sen", "Professor"],
+        "category": "faculty"
+    },
+    {
+        "id": 22,
+        "query": "What are the office timings of Dr. Priya Ramachandran?",
+        "expected_keywords": ["Tuesday", "Thursday", "10:00 AM", "12:00 PM"],
+        "category": "faculty"
+    },
+    {
+        "id": 23,
+        "query": "Where is Prof. Vikram Aditya's office located?",
+        "expected_keywords": ["Block B", "Room 104"],
+        "category": "faculty"
+    },
+    {
+        "id": 24,
+        "query": "What are the research interests of Dr. Neha Deshmukh?",
+        "expected_keywords": ["Computer Vision", "Deep Learning", "Image Processing"],
+        "category": "faculty"
+    }
+]
