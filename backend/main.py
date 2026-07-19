@@ -1,10 +1,24 @@
 import os
 import sys
 import shutil
+import re
+import datetime
 from typing import List, Dict, Any, Optional
 from fastapi import FastAPI, Depends, UploadFile, File, Form, HTTPException, status, Request
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+
+def sanitize_category_name(name: str) -> str:
+    # Convert to lowercase
+    name = name.lower()
+    # Replace spaces and hyphens with underscores
+    name = name.replace(" ", "_").replace("-", "_")
+    # Strip any characters that are not alphanumeric or underscores
+    name = re.sub(r"[^a-z0-9_]", "", name)
+    # Strip leading/trailing underscores
+    name = name.strip("_")
+    return name
 
 # Resolve root directory imports
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -305,10 +319,11 @@ async def upload_admin_document(
     file: UploadFile = File(...),
     current_user: Dict[str, Any] = Depends(RoleChecker(["admin"]))
 ):
-    if category not in ["notices", "placement", "faculty", "calendar", "fee_structure", "club_events"]:
+    category = sanitize_category_name(category)
+    if not category:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid document category. Must be one of: notices, placement, faculty, calendar, fee_structure, club_events."
+            detail="Invalid category name after sanitization."
         )
         
     # Save file to appropriate data subdirectory
@@ -331,6 +346,76 @@ async def upload_admin_document(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to ingest admin document: {e}"
         )
+
+@app.get("/documents/categories")
+def get_categories(current_user: Dict[str, Any] = Depends(get_current_user)):
+    built_in = ["notices", "placement", "faculty", "calendar", "fee_structure", "club_events"]
+    categories = set(built_in)
+    if os.path.exists(config.DATA_DIR):
+        for entry in os.scandir(config.DATA_DIR):
+            if entry.is_dir():
+                categories.add(entry.name)
+    return sorted(list(categories))
+
+@app.get("/documents")
+def list_documents(current_user: Dict[str, Any] = Depends(get_current_user)):
+    documents = []
+    if not os.path.exists(config.DATA_DIR):
+        return documents
+        
+    for root, _, files in os.walk(config.DATA_DIR):
+        for file in files:
+            if file.lower().endswith((".txt", ".pdf", ".md")):
+                file_path = os.path.join(root, file)
+                category = os.path.basename(root)
+                if category == "data" or category == os.path.basename(config.DATA_DIR):
+                    category = "general"
+                try:
+                    mtime = os.path.getmtime(file_path)
+                    upload_date = datetime.datetime.fromtimestamp(mtime).strftime("%Y-%m-%d")
+                    size = os.path.getsize(file_path)
+                except Exception:
+                    upload_date = "unknown"
+                    size = 0
+                
+                documents.append({
+                    "name": file,
+                    "category": category,
+                    "upload_date": upload_date,
+                    "size": size
+                })
+    return documents
+
+@app.get("/documents/download/{category}/{filename}")
+def download_document(
+    category: str,
+    filename: str,
+    current_user: Dict[str, Any] = Depends(get_current_user)
+):
+    # Sanitize inputs to prevent directory traversal
+    category = os.path.basename(category)
+    filename = os.path.basename(filename)
+    
+    file_path = os.path.join(config.DATA_DIR, category, filename)
+    real_path = os.path.abspath(file_path)
+    real_data_dir = os.path.abspath(config.DATA_DIR)
+    
+    if not real_path.startswith(real_data_dir):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied. Path traversal detected."
+        )
+        
+    if not os.path.exists(real_path) or os.path.isdir(real_path):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="File not found."
+        )
+        
+    return FileResponse(
+        path=real_path,
+        filename=filename
+    )
 
 def check_branch_match(user_branch: str, doc_branch: str) -> bool:
     user_branch = user_branch.lower()

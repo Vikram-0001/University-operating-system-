@@ -47,7 +47,7 @@ def extract_metadata_from_text(text: str, file_path: str) -> Dict[str, Any]:
 
     # Extract doc_type from folder name
     parent_folder = os.path.basename(os.path.dirname(file_path))
-    if parent_folder in ["notices", "placement", "faculty", "calendar", "fee_structure", "club_events"]:
+    if parent_folder and parent_folder != "data" and parent_folder != os.path.basename(config.DATA_DIR):
         metadata["doc_type"] = parent_folder
 
     # Regex for Date extraction: YYYY-MM-DD or DD-MM-YYYY

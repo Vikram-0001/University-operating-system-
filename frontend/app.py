@@ -160,6 +160,332 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
+def render_student_view(user):
+    headers = user["headers"]
+    
+    tabs = st.tabs([
+        "🤖 Q&A Agent", 
+        "📢 Alerts Dashboard", 
+        "📁 Personal PDF Q&A", 
+        "📂 Browse University Documents"
+    ])
+    
+    # --- Tab 1: Q&A Agent ---
+    with tabs[0]:
+        st.markdown("### Interactive Campus OS Agent")
+        
+        # Checkbox for private PDF mode
+        private_mode = st.checkbox("🔍 Private Q&A mode (Queries only your uploaded PDFs)")
+        history_key = "private_chat_history" if private_mode else "chat_history"
+        
+        # Display chat history
+        for msg in st.session_state[history_key]:
+            bubble_class = "chat-user" if msg["sender"] == "user" else "chat-agent"
+            st.markdown(f"<div class='chat-bubble {bubble_class}'>{msg['text']}</div>", unsafe_allow_html=True)
+            
+            # Show citations if present
+            if msg["sender"] == "agent" and msg.get("sources"):
+                with st.expander("📚 View Retrieval Citations"):
+                    for src in msg["sources"]:
+                        src_name = src.get("metadata", {}).get("source", "unknown")
+                        doc_type = src.get("metadata", {}).get("doc_type", "general")
+                        st.markdown(f"**[{doc_type.upper()}] {src_name}**")
+                        st.markdown(f"_{src.get('content', '')[:300]}..._")
+                        if "confidence" in src:
+                            st.caption(f"Relevance Confidence: {src.get('confidence', 0.0):.2f}")
+                            
+        # Input form
+        chat_form_key = "chat_form_private" if private_mode else "chat_form_public"
+        with st.form(chat_form_key, clear_on_submit=True):
+            user_query = st.text_input("Ask a question (e.g., 'When are exams starting?', 'Am I eligible for placement?', 'Summarize spring hackathon notice')")
+            chat_submitted = st.form_submit_button("Send Query")
+            
+            if chat_submitted and user_query:
+                # Add user message
+                st.session_state[history_key].append({"sender": "user", "text": user_query})
+                
+                # Fetch agent response
+                with st.spinner("Agent compiling response..."):
+                    try:
+                        res = requests.post(f"{BACKEND_URL}/chat", json={
+                            "query": user_query,
+                            "private_qa": private_mode
+                        }, headers=headers)
+                        
+                        if res.status_code == 200:
+                            data = res.json()
+                            st.session_state[history_key].append({
+                                "sender": "agent",
+                                "text": data["answer"],
+                                "sources": data.get("sources", [])
+                            })
+                            st.rerun()
+                        else:
+                            st.error(res.json().get("detail", "Error contacting agent"))
+                    except Exception as e:
+                        st.error(f"Error executing request: {e}")
+                        
+        if st.button("Clear Chat Window", key="clear_chat_student"):
+            st.session_state[history_key] = []
+            st.rerun()
+
+    # --- Tab 2: Alerts Dashboard ---
+    with tabs[1]:
+        st.markdown("### Personalized Campus Announcements & Alerts")
+        
+        # Load Alerts Feed
+        try:
+            with st.spinner("Fetching latest updates..."):
+                res = requests.get(f"{BACKEND_URL}/notifications", headers=headers)
+                if res.status_code == 200:
+                    data = res.json()
+                    
+                    # Personalized AI Briefing
+                    st.markdown("#### ✨ Your Personalized Daily AI Briefing")
+                    st.markdown(f"<div class='glass-card' style='border-left: 5px solid #6c5ce7; font-style: italic;'>{data.get('summary')}</div>", unsafe_allow_html=True)
+                    
+                    # Alerts Feed List
+                    st.markdown("#### 📢 Recent Notices & Event Feeds")
+                    
+                    alerts = data.get("alerts", [])
+                    if not alerts:
+                        st.info("No announcements matching your branch/semester profile are active at this moment.")
+                    else:
+                        for a in alerts:
+                            cat = a["category"]
+                            badge_map = {
+                                "notices": "badge-notices",
+                                "calendar": "badge-calendar",
+                                "fee_structure": "badge-fee",
+                                "club_events": "badge-events"
+                            }
+                            badge_cls = badge_map.get(cat, "badge-notices")
+                            
+                            st.markdown(f"""
+                            <div class="glass-card">
+                                <span class="badge {badge_cls}">{cat}</span>
+                                <span style="float: right; font-size: 0.85rem; color: #a29bfe;">🕒 Date: {a['date']}</span>
+                                <h4 style="margin-top: 10px; margin-bottom: 8px; color: white;">{a['source']}</h4>
+                                <p style="font-size: 0.95rem; line-height: 1.5; color: #cbd5e1;">{a['content']}</p>
+                            </div>
+                            """, unsafe_allow_html=True)
+                else:
+                    st.error("Failed to retrieve notifications.")
+        except Exception as e:
+            st.error(f"Error fetching notifications: {e}")
+
+    # --- Tab 3: Personal PDF Q&A ---
+    with tabs[2]:
+        st.markdown("### Student Personal File Storage")
+        st.markdown("Upload your private syllabus documents, class notes, or assignments to carry out immediate secure Q&A sessions on them.")
+        
+        uploaded_file = st.file_uploader("Select a PDF file", type=["pdf"])
+        if uploaded_file:
+            if st.button("Index Document & Prepare QA"):
+                with st.spinner("Extracting and vectorizing PDF document..."):
+                    try:
+                        # Post file
+                        files = {"file": (uploaded_file.name, uploaded_file.getvalue(), "application/pdf")}
+                        res = requests.post(f"{BACKEND_URL}/documents/upload", files=files, headers=headers)
+                        
+                        if res.status_code == 200:
+                            st.success(res.json().get("message", "Document indexed! You can now ask questions about this file by checking 'Private Q&A mode' in the Q&A Agent tab."))
+                        else:
+                            st.error(res.json().get("detail", "Failed to upload document"))
+                    except Exception as e:
+                        st.error(f"Error: {e}")
+
+    # --- Tab 4: Browse University Documents ---
+    with tabs[3]:
+        st.markdown("### Browse University Documents")
+        st.markdown("Access reference templates, academic notices, placement reports, and calendar directories.")
+        
+        # 1. Fetch categories
+        try:
+            cat_res = requests.get(f"{BACKEND_URL}/documents/categories", headers=headers)
+            if cat_res.status_code == 200:
+                categories = cat_res.json()
+            else:
+                categories = ["notices", "placement", "faculty", "calendar", "fee_structure", "club_events"]
+        except Exception:
+            categories = ["notices", "placement", "faculty", "calendar", "fee_structure", "club_events"]
+            
+        category_filter = st.selectbox("Filter by Category", ["All Categories"] + categories)
+        
+        # 2. Fetch documents list
+        try:
+            docs_res = requests.get(f"{BACKEND_URL}/documents", headers=headers)
+            if docs_res.status_code == 200:
+                docs = docs_res.json()
+            else:
+                docs = []
+                st.error("Failed to load documents.")
+        except Exception as e:
+            docs = []
+            st.error(f"Error loading documents: {e}")
+            
+        # Filter documents
+        if category_filter != "All Categories":
+            filtered_docs = [d for d in docs if d["category"] == category_filter]
+        else:
+            filtered_docs = docs
+            
+        if not filtered_docs:
+            st.info("No documents found matching this filter.")
+        else:
+            col_hdr = st.columns([2, 3, 2, 2])
+            col_hdr[0].markdown("**Category**")
+            col_hdr[1].markdown("**Filename**")
+            col_hdr[2].markdown("**Upload Date**")
+            col_hdr[3].markdown("**Action**")
+            st.markdown("<hr style='margin: 8px 0; border-color: rgba(255,255,255,0.1);'>", unsafe_allow_html=True)
+            
+            for doc in filtered_docs:
+                c1, c2, c3, c4 = st.columns([2, 3, 2, 2])
+                c1.write(doc["category"])
+                c2.write(doc["name"])
+                c3.write(doc["upload_date"])
+                with c4:
+                    doc_key = f"dl_btn_{doc['category']}_{doc['name'].replace('.', '_')}"
+                    if st.button("Prepare Download", key=doc_key, use_container_width=True):
+                        try:
+                            dl_res = requests.get(
+                                f"{BACKEND_URL}/documents/download/{doc['category']}/{doc['name']}",
+                                headers=headers
+                            )
+                            if dl_res.status_code == 200:
+                                st.download_button(
+                                    label="📥 Save to Device",
+                                    data=dl_res.content,
+                                    file_name=doc["name"],
+                                    mime="application/octet-stream",
+                                    key=f"save_{doc_key}",
+                                    use_container_width=True
+                                )
+                            else:
+                                st.error("Error downloading file.")
+                        except Exception as ex:
+                            st.error(f"Error: {ex}")
+                st.markdown("<hr style='margin: 4px 0; border-color: rgba(255,255,255,0.05);'>", unsafe_allow_html=True)
+
+def render_admin_view(user):
+    headers = user["headers"]
+    
+    tabs = st.tabs([
+        "📥 Ingest Document", 
+        "📊 System Analytics",
+        "📂 All Uploaded Files"
+    ])
+    
+    # --- Tab 1: Ingest Document ---
+    with tabs[0]:
+        st.markdown("### Administrative Resource Control")
+        st.markdown("#### Upload Academic Notice or Document")
+        
+        # Fetch existing categories
+        try:
+            cat_res = requests.get(f"{BACKEND_URL}/documents/categories", headers=headers)
+            if cat_res.status_code == 200:
+                categories = cat_res.json()
+            else:
+                categories = ["notices", "placement", "faculty", "calendar", "fee_structure", "club_events"]
+        except Exception:
+            categories = ["notices", "placement", "faculty", "calendar", "fee_structure", "club_events"]
+            
+        with st.form("admin_upload_form_restructured"):
+            selected_category = st.selectbox(
+                "Resource Directory Category",
+                categories + ["+ New category"]
+            )
+            
+            custom_category = st.text_input("Enter New Category Name (if chosen above)")
+            admin_file = st.file_uploader("Select PDF or Text File", type=["pdf", "txt", "md"])
+            admin_submit = st.form_submit_button("Index to Global Store")
+            
+            if admin_submit:
+                if not admin_file:
+                    st.error("Please upload a file first.")
+                else:
+                    category_to_submit = selected_category
+                    if selected_category == "+ New category":
+                        if not custom_category.strip():
+                            st.error("Please specify the custom category name.")
+                            category_to_submit = None
+                        else:
+                            category_to_submit = custom_category.strip()
+                            
+                    if category_to_submit:
+                        with st.spinner("Parsing, chunking, and embedding file into vector store and BM25 indices..."):
+                            try:
+                                # Use form-data
+                                files = {"file": (admin_file.name, admin_file.getvalue(), "application/octet-stream")}
+                                data = {"category": category_to_submit}
+                                res = requests.post(
+                                    f"{BACKEND_URL}/documents/admin/upload",
+                                    data=data,
+                                    files=files,
+                                    headers=headers
+                                )
+                                
+                                if res.status_code == 200:
+                                    st.success(res.json().get("message"))
+                                    st.rerun()
+                                else:
+                                    st.error(res.json().get("detail", "Error uploading file"))
+                            except Exception as e:
+                                st.error(f"Failed: {e}")
+                                
+    # --- Tab 2: System Analytics ---
+    with tabs[1]:
+        st.markdown("### System Settings & Statistics")
+        st.write("This panel tracks cache performance, database chunk size, and model loading profiles.")
+        
+        # Display config params
+        import config
+        st.json({
+            "Model Embedding": config.EMBEDDING_MODEL_NAME,
+            "Reranker CrossEncoder": config.CROSS_ENCODER_MODEL_NAME,
+            "Chunk Size / Overlap": f"{config.CHUNK_SIZE} / {config.CHUNK_OVERLAP}",
+            "RRF Weight / BM25 Weight": f"{config.VECTOR_WEIGHT} / {config.BM25_WEIGHT}",
+            "CRAG Threshold": config.CRAG_CONFIDENCE_THRESHOLD,
+            "Redis Caching": f"Host={config.REDIS_HOST}, Port={config.REDIS_PORT}"
+        })
+        
+    # --- Tab 3: All Uploaded Files ---
+    with tabs[2]:
+        st.markdown("### All Uploaded Files")
+        st.markdown("List of all documents indexed in the system across all categories.")
+        
+        # Fetch documents
+        try:
+            docs_res = requests.get(f"{BACKEND_URL}/documents", headers=headers)
+            if docs_res.status_code == 200:
+                docs = docs_res.json()
+            else:
+                docs = []
+                st.error("Failed to load documents.")
+        except Exception as e:
+            docs = []
+            st.error(f"Error loading documents: {e}")
+            
+        if not docs:
+            st.info("No documents found in database.")
+        else:
+            col_hdr = st.columns([2, 3, 2, 2])
+            col_hdr[0].markdown("**Category**")
+            col_hdr[1].markdown("**Filename**")
+            col_hdr[2].markdown("**Upload Date**")
+            col_hdr[3].markdown("**Size (bytes)**")
+            st.markdown("<hr style='margin: 8px 0; border-color: rgba(255,255,255,0.1);'>", unsafe_allow_html=True)
+            
+            for doc in docs:
+                c1, c2, c3, c4 = st.columns([2, 3, 2, 2])
+                c1.write(doc["category"])
+                c2.write(doc["name"])
+                c3.write(doc["upload_date"])
+                c4.write(f"{doc['size']:,}")
+                st.markdown("<hr style='margin: 4px 0; border-color: rgba(255,255,255,0.05);'>", unsafe_allow_html=True)
+
 # --- Authentication Screen ---
 if not st.session_state.token:
     st.markdown("<h3 style='margin-bottom: 24px;'>Secure Portal Access</h3>", unsafe_allow_html=True)
@@ -272,203 +598,126 @@ else:
             st.session_state.user_interests = user_prof.get("interests", [])
             st.session_state.user_cgpa = user_prof.get("cgpa", 7.5)
             st.session_state.user_backlogs = user_prof.get("backlogs", 0)
-    except Exception:
-        pass
-
-    # --- Navigation Tabs ---
-    tabs_list = ["🤖 Q&A Agent", "📢 Alerts Dashboard"]
-    if st.session_state.role == "student":
-        tabs_list.append("📁 Personal PDF Q&A")
-    if st.session_state.role == "admin":
-        tabs_list.append("⚙️ Admin Management")
-        
-    tab_choices = st.tabs(tabs_list)
+    excep    # --- Navigation Tabs & Branching ---
+    user = {
+        "username": st.session_state.username,
+        "role": st.session_state.role,
+        "token": st.session_state.token,
+        "headers": headers,
+        "branch": st.session_state.get('user_branch', 'all'),
+        "semester": st.session_state.get('user_sem', 'all'),
+        "interests": st.session_state.get('user_interests', []),
+        "cgpa": st.session_state.get('user_cgpa', 7.5),
+        "backlogs": st.session_state.get('user_backlogs', 0)
+    }
     
-    # TAB 1: Chat interface
-    with tab_choices[0]:
-        st.markdown("### Interactive Campus OS Agent")
-        
-        # Checkbox for private PDF mode
-        private_mode = False
-        if st.session_state.role == "student":
-            private_mode = st.checkbox("🔍 Private Q&A mode (Queries only your uploaded PDFs)")
-            
-        history_key = "private_chat_history" if private_mode else "chat_history"
-        
-        # Display chat history
-        for msg in st.session_state[history_key]:
-            bubble_class = "chat-user" if msg["sender"] == "user" else "chat-agent"
-            st.markdown(f"<div class='chat-bubble {bubble_class}'>{msg['text']}</div>", unsafe_allow_html=True)
-            
-            # Show citations if present
-            if msg["sender"] == "agent" and msg.get("sources"):
-                with st.expander("📚 View Retrieval Citations"):
-                    for src in msg["sources"]:
-                        src_name = src.get("metadata", {}).get("source", "unknown")
-                        doc_type = src.get("metadata", {}).get("doc_type", "general")
-                        st.markdown(f"**[{doc_type.upper()}] {src_name}**")
-                        st.markdown(f"_{src.get('content', '')[:300]}..._")
-                        if "confidence" in src:
-                            st.caption(f"Relevance Confidence: {src.get('confidence', 0.0):.2f}")
-                            
-        # Input form
-        chat_form_key = "chat_form_private" if private_mode else "chat_form_public"
-        with st.form(chat_form_key, clear_on_submit=True):
-            user_query = st.text_input("Ask a question (e.g., 'When are exams starting?', 'Am I eligible for placement?', 'Summarize spring hackathon notice')")
-            chat_submitted = st.form_submit_button("Send Query")
-            
-            if chat_submitted and user_query:
-                # Add user message
-                st.session_state[history_key].append({"sender": "user", "text": user_query})
-                
-                # Fetch agent response
-                with st.spinner("Agent compiling response..."):
-                    try:
-                        res = requests.post(f"{BACKEND_URL}/chat", json={
-                            "query": user_query,
-                            "private_qa": private_mode
-                        }, headers=headers)
-                        
-                        if res.status_code == 200:
-                            data = res.json()
-                            st.session_state[history_key].append({
-                                "sender": "agent",
-                                "text": data["answer"],
-                                "sources": data.get("sources", [])
-                            })
-                            st.rerun()
-                        else:
-                            st.error(res.json().get("detail", "Error contacting agent"))
-                    except Exception as e:
-                        st.error(f"Error executing request: {e}")
-                        
-        if st.button("Clear Chat Window"):
-            st.session_state[history_key] = []
-            st.rerun()
-
-    # TAB 2: Alerts Dashboard
-    with tab_choices[1]:
-        st.markdown("### Personalized Campus Announcements & Alerts")
-        
-        # Load Alerts Feed
-        try:
-            with st.spinner("Fetching latest updates..."):
-                res = requests.get(f"{BACKEND_URL}/notifications", headers=headers)
-                if res.status_code == 200:
-                    data = res.json()
-                    
-                    # Personalized AI Briefing
-                    st.markdown("#### ✨ Your Personalized Daily AI Briefing")
-                    st.markdown(f"<div class='glass-card' style='border-left: 5px solid #6c5ce7; font-style: italic;'>{data.get('summary')}</div>", unsafe_allow_html=True)
-                    
-                    # Alerts Feed List
-                    st.markdown("#### 📢 Recent Notices & Event Feeds")
-                    
-                    alerts = data.get("alerts", [])
-                    if not alerts:
-                        st.info("No announcements matching your branch/semester profile are active at this moment.")
-                    else:
-                        for a in alerts:
-                            cat = a["category"]
-                            badge_map = {
-                                "notices": "badge-notices",
-                                "calendar": "badge-calendar",
-                                "fee_structure": "badge-fee",
-                                "club_events": "badge-events"
-                            }
-                            badge_cls = badge_map.get(cat, "badge-notices")
-                            
-                            st.markdown(f"""
-                            <div class="glass-card">
-                                <span class="badge {badge_cls}">{cat}</span>
-                                <span style="float: right; font-size: 0.85rem; color: #a29bfe;">🕒 Date: {a['date']}</span>
-                                <h4 style="margin-top: 10px; margin-bottom: 8px; color: white;">{a['source']}</h4>
-                                <p style="font-size: 0.95rem; line-height: 1.5; color: #cbd5e1;">{a['content']}</p>
-                            </div>
-                            """, unsafe_allow_html=True)
-                else:
-                    st.error("Failed to retrieve notifications.")
-        except Exception as e:
-            st.error(f"Error fetching notifications: {e}")
-
-    # TAB 3: Student Private PDF Upload
     if st.session_state.role == "student":
-        with tab_choices[2]:
-            st.markdown("### Student Personal File Storage")
-            st.markdown("Upload your private syllabus documents, class notes, or assignments to carry out immediate secure Q&A sessions on them.")
+        render_student_view(user)
+    elif st.session_state.role == "admin":
+        render_admin_view(user)
+    else:
+        # Fallback to the original tabs layout for faculty or other roles
+        tabs_list = ["🤖 Q&A Agent", "📢 Alerts Dashboard"]
+        tab_choices = st.tabs(tabs_list)
+        
+        # TAB 1: Chat interface
+        with tab_choices[0]:
+            st.markdown("### Interactive Campus OS Agent")
+            private_mode = False
+            history_key = "chat_history"
             
-            uploaded_file = st.file_uploader("Select a PDF file", type=["pdf"])
-            if uploaded_file:
-                if st.button("Index Document & Prepare QA"):
-                    with st.spinner("Extracting and vectorizing PDF document..."):
+            # Display chat history
+            for msg in st.session_state[history_key]:
+                bubble_class = "chat-user" if msg["sender"] == "user" else "chat-agent"
+                st.markdown(f"<div class='chat-bubble {bubble_class}'>{msg['text']}</div>", unsafe_allow_html=True)
+                
+                # Show citations if present
+                if msg["sender"] == "agent" and msg.get("sources"):
+                    with st.expander("📚 View Retrieval Citations"):
+                        for src in msg["sources"]:
+                            src_name = src.get("metadata", {}).get("source", "unknown")
+                            doc_type = src.get("metadata", {}).get("doc_type", "general")
+                            st.markdown(f"**[{doc_type.upper()}] {src_name}**")
+                            st.markdown(f"_{src.get('content', '')[:300]}..._")
+                            if "confidence" in src:
+                                st.caption(f"Relevance Confidence: {src.get('confidence', 0.0):.2f}")
+                                
+            # Input form
+            chat_form_key = "chat_form_faculty"
+            with st.form(chat_form_key, clear_on_submit=True):
+                user_query = st.text_input("Ask a question (e.g., 'When are exams starting?', 'Am I eligible for placement?')")
+                chat_submitted = st.form_submit_button("Send Query")
+                
+                if chat_submitted and user_query:
+                    # Add user message
+                    st.session_state[history_key].append({"sender": "user", "text": user_query})
+                    
+                    # Fetch agent response
+                    with st.spinner("Agent compiling response..."):
                         try:
-                            # Post file
-                            files = {"file": (uploaded_file.name, uploaded_file.getvalue(), "application/pdf")}
-                            res = requests.post(f"{BACKEND_URL}/documents/upload", files=files, headers=headers)
+                            res = requests.post(f"{BACKEND_URL}/chat", json={
+                                "query": user_query,
+                                "private_qa": private_mode
+                            }, headers=headers)
                             
                             if res.status_code == 200:
-                                st.success(res.json().get("message", "Document indexed! You can now ask questions about this file by checking 'Private Q&A mode' in the Q&A Agent tab."))
+                                data = res.json()
+                                st.session_state[history_key].append({
+                                    "sender": "agent",
+                                    "text": data["answer"],
+                                    "sources": data.get("sources", [])
+                                })
+                                st.rerun()
                             else:
-                                st.error(res.json().get("detail", "Failed to upload document"))
+                                st.error(res.json().get("detail", "Error contacting agent"))
                         except Exception as e:
-                            st.error(f"Error: {e}")
-
-    # TAB 4: Admin Panel
-    if st.session_state.role == "admin":
-        # Note: If student is logged in, tab_choices[2] was private pdf, tab_choices[3] does not exist.
-        # But st.tabs list has 3 tabs for student, 3 tabs for admin, 2 tabs for faculty.
-        # Let's align index properly using a dynamic indexing!
-        admin_tab_index = 2 if st.session_state.role == "admin" else None
-        
-        if admin_tab_index is not None:
-            with tab_choices[admin_tab_index]:
-                st.markdown("### Administrative Resource Control")
-                
-                tab_up, tab_db = st.tabs(["📥 Ingest Document", "📊 System Analytics"])
-                
-                with tab_up:
-                    st.markdown("#### Upload Academic Notice or Document")
-                    with st.form("admin_upload_form"):
-                        category = st.selectbox(
-                            "Resource Directory Category",
-                            ["notices", "placement", "faculty", "calendar", "fee_structure", "club_events"]
-                        )
-                        admin_file = st.file_uploader("Select PDF or Text File", type=["pdf", "txt", "md"])
-                        admin_submit = st.form_submit_button("Index to Global Store")
+                            st.error(f"Error executing request: {e}")
+                            
+            if st.button("Clear Chat Window", key="clear_chat_faculty"):
+                st.session_state[history_key] = []
+                st.rerun()
+    
+        # TAB 2: Alerts Dashboard
+        with tab_choices[1]:
+            st.markdown("### Personalized Campus Announcements & Alerts")
+            
+            # Load Alerts Feed
+            try:
+                with st.spinner("Fetching latest updates..."):
+                    res = requests.get(f"{BACKEND_URL}/notifications", headers=headers)
+                    if res.status_code == 200:
+                        data = res.json()
                         
-                        if admin_submit:
-                            if not admin_file:
-                                st.error("Please upload a file first.")
-                            else:
-                                with st.spinner("Parsing, chunking, and embedding file into vector store and BM25 indices..."):
-                                    try:
-                                        # Use form-data
-                                        files = {"file": (admin_file.name, admin_file.getvalue(), "application/octet-stream")}
-                                        data = {"category": category}
-                                        res = requests.post(
-                                            f"{BACKEND_URL}/documents/admin/upload",
-                                            data=data,
-                                            files=files,
-                                            headers=headers
-                                        )
-                                        
-                                        if res.status_code == 200:
-                                            st.success(res.json().get("message"))
-                                        else:
-                                            st.error(res.json().get("detail", "Error uploading file"))
-                                    except Exception as e:
-                                        st.error(f"Failed: {e}")
-                                        
-                with tab_db:
-                    st.markdown("#### System Settings & Statistics")
-                    st.write("This panel tracks cache performance, database chunk size, and model loading profiles.")
-                    
-                    # Display config params
-                    st.json({
-                        "Model Embedding": config.EMBEDDING_MODEL_NAME,
-                        "Reranker CrossEncoder": config.CROSS_ENCODER_MODEL_NAME,
-                        "Chunk Size / Overlap": f"{config.CHUNK_SIZE} / {config.CHUNK_OVERLAP}",
-                        "RRF Weight / BM25 Weight": f"{config.VECTOR_WEIGHT} / {config.BM25_WEIGHT}",
-                        "CRAG Threshold": config.CRAG_CONFIDENCE_THRESHOLD,
-                        "Redis Caching": f"Host={config.REDIS_HOST}, Port={config.REDIS_PORT}"
-                    })
+                        # Personalized AI Briefing
+                        st.markdown("#### ✨ Your Personalized Daily AI Briefing")
+                        st.markdown(f"<div class='glass-card' style='border-left: 5px solid #6c5ce7; font-style: italic;'>{data.get('summary')}</div>", unsafe_allow_html=True)
+                        
+                        # Alerts Feed List
+                        st.markdown("#### 📢 Recent Notices & Event Feeds")
+                        
+                        alerts = data.get("alerts", [])
+                        if not alerts:
+                            st.info("No announcements matching your branch/semester profile are active at this moment.")
+                        else:
+                            for a in alerts:
+                                cat = a["category"]
+                                badge_map = {
+                                    "notices": "badge-notices",
+                                    "calendar": "badge-calendar",
+                                    "fee_structure": "badge-fee",
+                                    "club_events": "badge-events"
+                                }
+                                badge_cls = badge_map.get(cat, "badge-notices")
+                                
+                                st.markdown(f"""
+                                <div class="glass-card">
+                                    <span class="badge {badge_cls}">{cat}</span>
+                                    <span style="float: right; font-size: 0.85rem; color: #a29bfe;">🕒 Date: {a['date']}</span>
+                                    <h4 style="margin-top: 10px; margin-bottom: 8px; color: white;">{a['source']}</h4>
+                                    <p style="font-size: 0.95rem; line-height: 1.5; color: #cbd5e1;">{a['content']}</p>
+                                </div>
+                                """, unsafe_allow_html=True)
+                    else:
+                        st.error("Failed to retrieve notifications.")
+            except Exception as e:
+                st.error(f"Error fetching notifications: {e}")
